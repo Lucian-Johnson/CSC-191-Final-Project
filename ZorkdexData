@@ -1,62 +1,28 @@
 package zorkmon;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * ZorkdexData serves as the static data repository for the Zorkmon game.
- * It contains:
- * <ul>
- *   <li>The {@link Move} inner class managing move definitions, types, categories, powers, accuracies, and secondary effects.</li>
- *   <li>The complete Generations 1 through 5 move database.</li>
- *   <li>The {@link ZorkdexEntry} inner class representing Unova Pokédex entries (#000 to #155).</li>
- *   <li>The {@link Evolution} inner class defining level-based species evolutions.</li>
- * </ul>
- * 
- * @author lucia
- */
 public class ZorkdexData {
 
     // =========================================================================
     // MOVE CLASS & GENERATION 1-5 MOVE REGISTRY
     // =========================================================================
 
-    /**
-     * Represents a combat move usable by a Zorkmon in battle.
-     * Includes static registry lookup, secondary effect metadata, and predefined move shortcuts.
-     */
     public static class Move {
-        /** Global registry mapping normalized move names to Move instances. */
         private static final Map<String, Move> REGISTRY = new HashMap<>();
 
         private final String name;
         private final String type;
-        private final String category; // "Physical", "Special", or "Status"
+        private final String category;
         private final int power;
         private final int accuracy;
-        private final String effect;     // e.g., "BURN", "FLINCH", "PARALYZE", "POISON", "FREEZE", "SLEEP", "CONFUSE", "TRI_ATTACK", or null
-        private final int effectChance;  // 0 to 100 percentage
+        private final String effect;
+        private final int effectChance;
 
-        /**
-         * Constructs a Move instance without a secondary effect.
-         */
-        public Move(String name, String type, String category, int power, int accuracy) {
-            this(name, type, category, power, accuracy, null, 0);
-        }
-
-        /**
-         * Constructs a Move instance with an optional secondary effect.
-         *
-         * @param name         the displayed name of the move
-         * @param type         the elemental type (e.g., "Fire", "Grass", "Water")
-         * @param category     the move category ("Physical", "Special", or "Status")
-         * @param power        base power of the move (0 for status moves)
-         * @param accuracy     accuracy percentage (1–100, or 0 for self-target/always-hit)
-         * @param effect       secondary status/volatile effect identifier (or null)
-         * @param effectChance percentage chance (0–100) to trigger the secondary effect
-         */
         public Move(String name, String type, String category, int power, int accuracy, String effect, int effectChance) {
             this.name = name;
             this.type = type;
@@ -67,7 +33,6 @@ public class ZorkdexData {
             this.effectChance = effectChance;
         }
 
-        // --- Getters ---
         public String getName() { return name; }
         public String getType() { return type; }
         public String getCategory() { return category; }
@@ -76,54 +41,29 @@ public class ZorkdexData {
         public String getEffect() { return effect; }
         public int getEffectChance() { return effectChance; }
 
-        /**
-         * Registers a move into the static global registry without a secondary effect.
-         */
-        public static void register(String name, String type, String category, int power, int accuracy) {
-            register(name, type, category, power, accuracy, null, 0);
-        }
-
-        /**
-         * Registers a move into the static global registry using a normalized name key.
-         */
         public static void register(String name, String type, String category, int power, int accuracy, String effect, int effectChance) {
-            REGISTRY.put(
-                name.toLowerCase().replaceAll("[^a-z0-9]", ""),
-                new Move(name, type, category, power, accuracy, effect, effectChance)
-            );
+            REGISTRY.put(normalize(name), new Move(name, type, category, power, accuracy, effect, effectChance));
         }
 
-        /**
-         * Retrieves a move from the static registry by name.
-         * Defaults to "Tackle" if the requested move is not found.
-         *
-         * @param name the move name to query
-         * @return matching Move instance or standard Tackle as fallback
-         */
         public static Move get(String name) {
-            String key = name.toLowerCase().replaceAll("[^a-z0-9]", "");
-            return REGISTRY.getOrDefault(key, REGISTRY.get("tackle"));
+            return REGISTRY.getOrDefault(normalize(name), REGISTRY.get("tackle"));
         }
 
-        // --- Standard Move Shortcuts for Quick Reference ---
-        public static final Move TACKLE = new Move("Tackle", "Normal", "Physical", 50, 100);
-        public static final Move VINE_WHIP = new Move("Vine Whip", "Grass", "Physical", 45, 100);
-        public static final Move EMBER = new Move("Ember", "Fire", "Special", 40, 100, "BURN", 10);
-        public static final Move WATER_GUN = new Move("Water Gun", "Water", "Special", 40, 100);
-        public static final Move BITE = new Move("Bite", "Dark", "Physical", 60, 100, "FLINCH", 30);
-        public static final Move GUST = new Move("Gust", "Flying", "Special", 40, 100);
-        public static final Move BUG_BITE = new Move("Bug Bite", "Bug", "Physical", 60, 100);
-        public static final Move POISON_TAIL = new Move("Poison Tail", "Poison", "Physical", 50, 100, "POISON", 10);
-        public static final Move ELECTROWEB = new Move("Electroweb", "Electric", "Special", 55, 95);
+        private static String normalize(String name) {
+            return name.toLowerCase().replaceAll("[^a-z0-9]", "");
+        }
 
         static {
             initGen1to5MovePool();
         }
 
-        /**
-         * Populates the static registry with moves across Gens 1-5, including secondary effects.
-         * Columns: {Name, Type, Category, Power, Accuracy, [Optional Effect], [Optional EffectChance]}
-         */
+        public static final Move TACKLE = get("Tackle");
+        public static final Move VINE_WHIP = get("Vine Whip");
+        public static final Move EMBER = get("Ember");
+        public static final Move WATER_GUN = get("Water Gun");
+        public static final Move BITE = get("Bite");
+        public static final Move GUST = get("Gust");
+
         private static void initGen1to5MovePool() {
             String[][] moves = {
                 {"Pound", "Normal", "Physical", "40", "100"}, {"Karate Chop", "Fighting", "Physical", "52", "100"},
@@ -208,23 +148,24 @@ public class ZorkdexData {
                 {"Sharpen", "Normal", "Status", "0", "0"}, {"Conversion", "Normal", "Status", "0", "0"},
                 {"Tri Attack", "Normal", "Special", "80", "100", "TRI_ATTACK", "20"}, {"Super Fang", "Normal", "Physical", "0", "90"},
                 {"Slash", "Normal", "Physical", "70", "100"}, {"Substitute", "Normal", "Status", "0", "0"},
-                {"Struggle", "Normal", "Physical", "50", "100"},
-                {"Acid Spray", "Poison", "Special", "40", "100"}, {"Acrobatics", "Flying", "Physical", "55", "100"},
-                {"Blue Flare", "Fire", "Special", "130", "85", "BURN", "20"}, {"Bolt Strike", "Electric", "Physical", "130", "85", "PARALYZE", "20"},
-                {"Bulldoze", "Ground", "Physical", "60", "100"}, {"Dragon Tail", "Dragon", "Physical", "60", "90"},
-                {"Drill Run", "Ground", "Physical", "80", "95"}, {"Fiery Dance", "Fire", "Special", "80", "100"},
-                {"Foul Play", "Dark", "Physical", "95", "100"}, {"Freeze Shock", "Ice", "Physical", "140", "90", "PARALYZE", "30"},
-                {"Fusion Bolt", "Electric", "Physical", "100", "100"}, {"Fusion Flare", "Fire", "Special", "100", "100"},
-                {"Gear Grind", "Steel", "Physical", "50", "85"}, {"Glaciate", "Ice", "Special", "65", "95"},
-                {"Head Charge", "Normal", "Physical", "120", "100"}, {"Hurricane", "Flying", "Special", "110", "70", "CONFUSE", "30"},
-                {"Ice Burn", "Ice", "Special", "140", "90", "BURN", "30"}, {"Icicle Crash", "Ice", "Physical", "85", "90", "FLINCH", "30"},
-                {"Night Daze", "Dark", "Special", "85", "95"}, {"Psyshock", "Psychic", "Special", "80", "100"},
-                {"Psystrike", "Psychic", "Special", "100", "100"}, {"Relic Song", "Normal", "Special", "75", "100", "SLEEP", "10"},
-                {"Sacred Sword", "Fighting", "Physical", "85", "100"}, {"Scald", "Water", "Special", "80", "100", "BURN", "30"},
-                {"Secret Sword", "Fighting", "Special", "85", "100"}, {"Sludge Wave", "Poison", "Special", "95", "100", "POISON", "10"},
-                {"Techno Blast", "Normal", "Special", "120", "100"}, {"Volt Switch", "Electric", "Special", "70", "100"},
-                {"Wild Charge", "Electric", "Physical", "90", "100"}, {"Electroweb", "Electric", "Special", "55", "95"},
-                {"Bug Bite", "Bug", "Physical", "60", "100"}, {"Poison Tail", "Poison", "Physical", "50", "100", "POISON", "10"}
+                {"Struggle", "Normal", "Physical", "50", "100"}, {"Aeroblast", "Flying", "Special", "100", "95"},
+                {"Water Pulse", "Water", "Special", "60", "100", "CONFUSE", "20"}, {"Acid Spray", "Poison", "Special", "40", "100"},
+                {"Acrobatics", "Flying", "Physical", "55", "100"}, {"Blue Flare", "Fire", "Special", "130", "85", "BURN", "20"},
+                {"Bolt Strike", "Electric", "Physical", "130", "85", "PARALYZE", "20"}, {"Bulldoze", "Ground", "Physical", "60", "100"},
+                {"Dragon Tail", "Dragon", "Physical", "60", "90"}, {"Drill Run", "Ground", "Physical", "80", "95"},
+                {"Fiery Dance", "Fire", "Special", "80", "100"}, {"Foul Play", "Dark", "Physical", "95", "100"},
+                {"Freeze Shock", "Ice", "Physical", "140", "90", "PARALYZE", "30"}, {"Fusion Bolt", "Electric", "Physical", "100", "100"},
+                {"Fusion Flare", "Fire", "Special", "100", "100"}, {"Gear Grind", "Steel", "Physical", "50", "85"},
+                {"Glaciate", "Ice", "Special", "65", "95"}, {"Head Charge", "Normal", "Physical", "120", "100"},
+                {"Hurricane", "Flying", "Special", "110", "70", "CONFUSE", "30"}, {"Ice Burn", "Ice", "Special", "140", "90", "BURN", "30"},
+                {"Icicle Crash", "Ice", "Physical", "85", "90", "FLINCH", "30"}, {"Night Daze", "Dark", "Special", "85", "95"},
+                {"Psyshock", "Psychic", "Special", "80", "100"}, {"Psystrike", "Psychic", "Special", "100", "100"},
+                {"Relic Song", "Normal", "Special", "75", "100", "SLEEP", "10"}, {"Sacred Sword", "Fighting", "Physical", "85", "100"},
+                {"Scald", "Water", "Special", "80", "100", "BURN", "30"}, {"Secret Sword", "Fighting", "Special", "85", "100"},
+                {"Sludge Wave", "Poison", "Special", "95", "100", "POISON", "10"}, {"Techno Blast", "Normal", "Special", "120", "100"},
+                {"Volt Switch", "Electric", "Special", "70", "100"}, {"Wild Charge", "Electric", "Physical", "90", "100"},
+                {"Electroweb", "Electric", "Special", "55", "95"}, {"Bug Bite", "Bug", "Physical", "60", "100"},
+                {"Poison Tail", "Poison", "Physical", "50", "100", "POISON", "10"}
             };
 
             for (String[] entry : moves) {
@@ -239,13 +180,9 @@ public class ZorkdexData {
     // EVOLUTION REGISTRY
     // =========================================================================
 
-    /**
-     * Defines level-based evolution rules, resulting types, and stat bonuses for a species.
-     */
     public static class Evolution {
         private static final Map<String, Evolution> EVOLUTIONS = new HashMap<>();
 
-        private final String fromSpecies;
         private final String toSpecies;
         private final int minLevel;
         private final String newPrimaryType;
@@ -254,8 +191,7 @@ public class ZorkdexData {
         private final int atkBonus;
         private final int defBonus;
 
-        public Evolution(String fromSpecies, String toSpecies, int minLevel, String newPrimaryType, String newSecondaryType, int hpBonus, int atkBonus, int defBonus) {
-            this.fromSpecies = fromSpecies;
+        public Evolution(String toSpecies, int minLevel, String newPrimaryType, String newSecondaryType, int hpBonus, int atkBonus, int defBonus) {
             this.toSpecies = toSpecies;
             this.minLevel = minLevel;
             this.newPrimaryType = newPrimaryType;
@@ -265,7 +201,6 @@ public class ZorkdexData {
             this.defBonus = defBonus;
         }
 
-        public String getFromSpecies() { return fromSpecies; }
         public String getToSpecies() { return toSpecies; }
         public int getMinLevel() { return minLevel; }
         public String getNewPrimaryType() { return newPrimaryType; }
@@ -274,20 +209,15 @@ public class ZorkdexData {
         public int getAtkBonus() { return atkBonus; }
         public int getDefBonus() { return defBonus; }
 
-        /**
-         * Retrieves the evolution definition for a species, or null if it does not evolve.
-         */
         public static Evolution getForSpecies(String species) {
-            if (species == null) return null;
-            return EVOLUTIONS.get(species.toLowerCase());
+            return species == null ? null : EVOLUTIONS.get(species.toLowerCase());
         }
 
         private static void register(String from, String to, int minLevel, String type1, String type2, int hp, int atk, int def) {
-            EVOLUTIONS.put(from.toLowerCase(), new Evolution(from, to, minLevel, type1, type2, hp, atk, def));
+            EVOLUTIONS.put(from.toLowerCase(), new Evolution(to, minLevel, type1, type2, hp, atk, def));
         }
 
         static {
-            // Starters
             register("Snivy", "Servine", 17, "Grass", null, 15, 6, 6);
             register("Servine", "Serperior", 36, "Grass", null, 20, 8, 8);
             register("Tepig", "Pignite", 17, "Fire", "Fighting", 15, 7, 5);
@@ -295,14 +225,12 @@ public class ZorkdexData {
             register("Oshawott", "Dewott", 17, "Water", null, 15, 6, 6);
             register("Dewott", "Samurott", 36, "Water", null, 20, 9, 7);
 
-            // Route 1 Zorkmon
             register("Patrat", "Watchog", 20, "Normal", null, 15, 7, 6);
             register("Lillipup", "Herdier", 16, "Normal", null, 12, 6, 5);
             register("Herdier", "Stoutland", 32, "Normal", null, 18, 9, 8);
             register("Pidove", "Tranquill", 21, "Normal", "Flying", 12, 6, 5);
             register("Tranquill", "Unfezant", 32, "Normal", "Flying", 18, 9, 7);
 
-            // Pinwheel Forest Zorkmon
             register("Sewaddle", "Swadloon", 20, "Bug", "Grass", 12, 5, 7);
             register("Swadloon", "Leavanny", 30, "Bug", "Grass", 18, 9, 7);
             register("Venipede", "Whirlipede", 22, "Bug", "Poison", 12, 5, 8);
@@ -315,9 +243,6 @@ public class ZorkdexData {
     // FULL ZORKDEX CLASS & ALL 156 GEN 5 UNOVA ENTRIES (#000 - #155)
     // =========================================================================
 
-    /**
-     * Represents a single entry in the Unova Zorkdex registry (#000 to #155).
-     */
     public static class ZorkdexEntry {
         private static final List<ZorkdexEntry> FULL_DEX = new ArrayList<>();
 
@@ -326,14 +251,6 @@ public class ZorkdexData {
         private final String primaryType;
         private final String secondaryType;
 
-        /**
-         * Constructs a ZorkdexEntry.
-         *
-         * @param id            the Unova regional dex ID number (0–155)
-         * @param name          species name
-         * @param primaryType   primary elemental type
-         * @param secondaryType secondary elemental type (or null if mono-type)
-         */
         public ZorkdexEntry(int id, String name, String primaryType, String secondaryType) {
             this.id = id;
             this.name = name;
@@ -341,7 +258,6 @@ public class ZorkdexData {
             this.secondaryType = secondaryType;
         }
 
-        // --- Getters ---
         public int getId() { return id; }
         public String getName() { return name; }
         public String getPrimaryType() { return primaryType; }
@@ -353,78 +269,72 @@ public class ZorkdexData {
             return String.format("#%03d - %-12s [%s]", id, name, typeStr);
         }
 
-        /**
-         * @return unmodifiable view or direct reference to the full Zorkdex list
-         */
         public static List<ZorkdexEntry> getAllEntries() {
-            return FULL_DEX;
+            return Collections.unmodifiableList(FULL_DEX);
         }
 
         static {
             initUnovaPokedex();
         }
 
-        /**
-         * Populates the static list of all 156 Unova Zorkdex entries.
-         */
         private static void initUnovaPokedex() {
-            Object[][] dex = {
-                {0, "Victini", "Psychic", "Fire"}, {1, "Snivy", "Grass", null}, {2, "Servine", "Grass", null},
-                {3, "Serperior", "Grass", null}, {4, "Tepig", "Fire", null}, {5, "Pignite", "Fire", "Fighting"},
-                {6, "Emboar", "Fire", "Fighting"}, {7, "Oshawott", "Water", null}, {8, "Dewott", "Water", null},
-                {9, "Samurott", "Water", null}, {10, "Patrat", "Normal", null}, {11, "Watchog", "Normal", null},
-                {12, "Lillipup", "Normal", null}, {13, "Herdier", "Normal", null}, {14, "Stoutland", "Normal", null},
-                {15, "Purrloin", "Dark", null}, {16, "Liepard", "Dark", null}, {17, "Pansage", "Grass", null},
-                {18, "Simisage", "Grass", null}, {19, "Pansear", "Fire", null}, {20, "Simisear", "Fire", null},
-                {21, "Panpour", "Water", null}, {22, "Simipour", "Water", null}, {23, "Munna", "Psychic", null},
-                {24, "Musharna", "Psychic", null}, {25, "Pidove", "Normal", "Flying"}, {26, "Tranquill", "Normal", "Flying"},
-                {27, "Unfezant", "Normal", "Flying"}, {28, "Blitzle", "Electric", null}, {29, "Zebstrika", "Electric", null},
-                {30, "Roggenrola", "Rock", null}, {31, "Boldore", "Rock", null}, {32, "Gigalith", "Rock", null},
-                {33, "Woobat", "Psychic", "Flying"}, {34, "Swoobat", "Psychic", "Flying"}, {35, "Drilbur", "Ground", null},
-                {36, "Excadrill", "Ground", "Steel"}, {37, "Audino", "Normal", null}, {38, "Timburr", "Fighting", null},
-                {39, "Gurdurr", "Fighting", null}, {40, "Conkeldurr", "Fighting", null}, {41, "Tympole", "Water", null},
-                {42, "Palpitoad", "Water", "Ground"}, {43, "Seismitoad", "Water", "Ground"}, {44, "Throh", "Fighting", null},
-                {45, "Sawk", "Fighting", null}, {46, "Sewaddle", "Bug", "Grass"}, {47, "Swadloon", "Bug", "Grass"},
-                {48, "Leavanny", "Bug", "Grass"}, {49, "Venipede", "Bug", "Poison"}, {50, "Whirlipede", "Bug", "Poison"},
-                {51, "Scolipede", "Bug", "Poison"}, {52, "Cottonee", "Grass", null}, {53, "Whimsicott", "Grass", null},
-                {54, "Petilil", "Grass", null}, {55, "Lilligant", "Grass", null}, {56, "Basculin", "Water", null},
-                {57, "Sandile", "Ground", "Dark"}, {58, "Krokorok", "Ground", "Dark"}, {59, "Krookodile", "Ground", "Dark"},
-                {60, "Darumaka", "Fire", null}, {61, "Darmanitan", "Fire", null}, {62, "Maractus", "Grass", null},
-                {63, "Dwebble", "Bug", "Rock"}, {64, "Crustle", "Bug", "Rock"}, {65, "Scraggy", "Dark", "Fighting"},
-                {66, "Scrafty", "Dark", "Fighting"}, {67, "Sigilyph", "Psychic", "Flying"}, {68, "Yamask", "Ghost", null},
-                {69, "Cofagrigus", "Ghost", null}, {70, "Tirtouga", "Water", "Rock"}, {71, "Carracosta", "Water", "Rock"},
-                {72, "Archen", "Rock", "Flying"}, {73, "Archeops", "Rock", "Flying"}, {74, "Trubbish", "Poison", null},
-                {75, "Garbodor", "Poison", null}, {76, "Zorua", "Dark", null}, {77, "Zoroark", "Dark", null},
-                {78, "Minccino", "Normal", null}, {79, "Cinccino", "Normal", null}, {80, "Gothita", "Psychic", null},
-                {81, "Gothorita", "Psychic", null}, {82, "Gothitelle", "Psychic", null}, {83, "Solosis", "Psychic", null},
-                {84, "Duosion", "Psychic", null}, {85, "Reuniclus", "Psychic", null}, {86, "Ducklett", "Water", "Flying"},
-                {87, "Swanna", "Water", "Flying"}, {88, "Vanillite", "Ice", null}, {89, "Vanillish", "Ice", null},
-                {90, "Vanilluxe", "Ice", null}, {91, "Deerling", "Normal", "Grass"}, {92, "Sawsbuck", "Normal", "Grass"},
-                {93, "Emolga", "Electric", "Flying"}, {94, "Karrablast", "Bug", null}, {95, "Escavalier", "Bug", "Steel"},
-                {96, "Foongus", "Grass", "Poison"}, {97, "Amoonguss", "Grass", "Poison"}, {98, "Frillish", "Water", "Ghost"},
-                {99, "Jellicent", "Water", "Ghost"}, {100, "Alomomola", "Water", null}, {101, "Joltik", "Bug", "Electric"},
-                {102, "Galvantula", "Bug", "Electric"}, {103, "Ferroseed", "Grass", "Steel"}, {104, "Ferrothorn", "Grass", "Steel"},
-                {105, "Klink", "Steel", null}, {106, "Klang", "Steel", null}, {107, "Klinklang", "Steel", null},
-                {108, "Tynamo", "Electric", null}, {109, "Eelektrik", "Electric", null}, {110, "Eelektross", "Electric", null},
-                {111, "Elgyem", "Psychic", null}, {112, "Beheeyem", "Psychic", null}, {113, "Litwick", "Ghost", "Fire"},
-                {114, "Lampent", "Ghost", "Fire"}, {115, "Chandelure", "Ghost", "Fire"}, {116, "Axew", "Dragon", null},
-                {117, "Fraxure", "Dragon", null}, {118, "Haxorus", "Dragon", null}, {119, "Cubchoo", "Ice", null},
-                {120, "Beartic", "Ice", null}, {121, "Cryogonal", "Ice", null}, {122, "Shelmet", "Bug", null},
-                {123, "Accelgor", "Bug", null}, {124, "Stunfisk", "Ground", "Electric"}, {125, "Mienfoo", "Fighting", null},
-                {126, "Mienshao", "Fighting", null}, {127, "Druddigon", "Dragon", null}, {128, "Golett", "Ground", "Ghost"},
-                {129, "Golurk", "Ground", "Ghost"}, {130, "Pawniard", "Dark", "Steel"}, {131, "Bisharp", "Dark", "Steel"},
-                {132, "Bouffalant", "Normal", null}, {133, "Rufflet", "Normal", "Flying"}, {134, "Braviary", "Normal", "Flying"},
-                {135, "Vullaby", "Dark", "Flying"}, {136, "Mandibuzz", "Dark", "Flying"}, {137, "Heatmor", "Fire", null},
-                {138, "Durant", "Bug", "Steel"}, {139, "Deino", "Dark", "Dragon"}, {140, "Zweilous", "Dark", "Dragon"},
-                {141, "Hydreigon", "Dark", "Dragon"}, {142, "Larvesta", "Bug", "Fire"}, {143, "Volcarona", "Bug", "Fire"},
-                {144, "Cobalion", "Steel", "Fighting"}, {145, "Terrakion", "Rock", "Fighting"}, {146, "Virizion", "Grass", "Fighting"},
-                {147, "Tornadus", "Flying", null}, {148, "Thundurus", "Electric", "Flying"}, {149, "Reshiram", "Dragon", "Fire"},
-                {150, "Zekrom", "Dragon", "Electric"}, {151, "Landorus", "Ground", "Flying"}, {152, "Kyurem", "Dragon", "Ice"},
-                {153, "Keldeo", "Water", "Fighting"}, {154, "Meloetta", "Normal", "Psychic"}, {155, "Genesect", "Bug", "Steel"}
+            String[][] dex = {
+                {"Victini", "Psychic", "Fire"}, {"Snivy", "Grass", null}, {"Servine", "Grass", null},
+                {"Serperior", "Grass", null}, {"Tepig", "Fire", null}, {"Pignite", "Fire", "Fighting"},
+                {"Emboar", "Fire", "Fighting"}, {"Oshawott", "Water", null}, {"Dewott", "Water", null},
+                {"Samurott", "Water", null}, {"Patrat", "Normal", null}, {"Watchog", "Normal", null},
+                {"Lillipup", "Normal", null}, {"Herdier", "Normal", null}, {"Stoutland", "Normal", null},
+                {"Purrloin", "Dark", null}, {"Liepard", "Dark", null}, {"Pansage", "Grass", null},
+                {"Simisage", "Grass", null}, {"Pansear", "Fire", null}, {"Simisear", "Fire", null},
+                {"Panpour", "Water", null}, {"Simipour", "Water", null}, {"Munna", "Psychic", null},
+                {"Musharna", "Psychic", null}, {"Pidove", "Normal", "Flying"}, {"Tranquill", "Normal", "Flying"},
+                {"Unfezant", "Normal", "Flying"}, {"Blitzle", "Electric", null}, {"Zebstrika", "Electric", null},
+                {"Roggenrola", "Rock", null}, {"Boldore", "Rock", null}, {"Gigalith", "Rock", null},
+                {"Woobat", "Psychic", "Flying"}, {"Swoobat", "Psychic", "Flying"}, {"Drilbur", "Ground", null},
+                {"Excadrill", "Ground", "Steel"}, {"Audino", "Normal", null}, {"Timburr", "Fighting", null},
+                {"Gurdurr", "Fighting", null}, {"Conkeldurr", "Fighting", null}, {"Tympole", "Water", null},
+                {"Palpitoad", "Water", "Ground"}, {"Seismitoad", "Water", "Ground"}, {"Throh", "Fighting", null},
+                {"Sawk", "Fighting", null}, {"Sewaddle", "Bug", "Grass"}, {"Swadloon", "Bug", "Grass"},
+                {"Leavanny", "Bug", "Grass"}, {"Venipede", "Bug", "Poison"}, {"Whirlipede", "Bug", "Poison"},
+                {"Scolipede", "Bug", "Poison"}, {"Cottonee", "Grass", null}, {"Whimsicott", "Grass", null},
+                {"Petilil", "Grass", null}, {"Lilligant", "Grass", null}, {"Basculin", "Water", null},
+                {"Sandile", "Ground", "Dark"}, {"Krokorok", "Ground", "Dark"}, {"Krookodile", "Ground", "Dark"},
+                {"Darumaka", "Fire", null}, {"Darmanitan", "Fire", null}, {"Maractus", "Grass", null},
+                {"Dwebble", "Bug", "Rock"}, {"Crustle", "Bug", "Rock"}, {"Scraggy", "Dark", "Fighting"},
+                {"Scrafty", "Dark", "Fighting"}, {"Sigilyph", "Psychic", "Flying"}, {"Yamask", "Ghost", null},
+                {"Cofagrigus", "Ghost", null}, {"Tirtouga", "Water", "Rock"}, {"Carracosta", "Water", "Rock"},
+                {"Archen", "Rock", "Flying"}, {"Archeops", "Rock", "Flying"}, {"Trubbish", "Poison", null},
+                {"Garbodor", "Poison", null}, {"Zorua", "Dark", null}, {"Zoroark", "Dark", null},
+                {"Minccino", "Normal", null}, {"Cinccino", "Normal", null}, {"Gothita", "Psychic", null},
+                {"Gothorita", "Psychic", null}, {"Gothitelle", "Psychic", null}, {"Solosis", "Psychic", null},
+                {"Duosion", "Psychic", null}, {"Reuniclus", "Psychic", null}, {"Ducklett", "Water", "Flying"},
+                {"Swanna", "Water", "Flying"}, {"Vanillite", "Ice", null}, {"Vanillish", "Ice", null},
+                {"Vanilluxe", "Ice", null}, {"Deerling", "Normal", "Grass"}, {"Sawsbuck", "Normal", "Grass"},
+                {"Emolga", "Electric", "Flying"}, {"Karrablast", "Bug", null}, {"Escavalier", "Bug", "Steel"},
+                {"Foongus", "Grass", "Poison"}, {"Amoonguss", "Grass", "Poison"}, {"Frillish", "Water", "Ghost"},
+                {"Jellicent", "Water", "Ghost"}, {"Alomomola", "Water", null}, {"Joltik", "Bug", "Electric"},
+                {"Galvantula", "Bug", "Electric"}, {"Ferroseed", "Grass", "Steel"}, {"Ferrothorn", "Grass", "Steel"},
+                {"Klink", "Steel", null}, {"Klang", "Steel", null}, {"Klinklang", "Steel", null},
+                {"Tynamo", "Electric", null}, {"Eelektrik", "Electric", null}, {"Eelektross", "Electric", null},
+                {"Elgyem", "Psychic", null}, {"Beheeyem", "Psychic", null}, {"Litwick", "Ghost", "Fire"},
+                {"Lampent", "Ghost", "Fire"}, {"Chandelure", "Ghost", "Fire"}, {"Axew", "Dragon", null},
+                {"Fraxure", "Dragon", null}, {"Haxorus", "Dragon", null}, {"Cubchoo", "Ice", null},
+                {"Beartic", "Ice", null}, {"Cryogonal", "Ice", null}, {"Shelmet", "Bug", null},
+                {"Accelgor", "Bug", null}, {"Stunfisk", "Ground", "Electric"}, {"Mienfoo", "Fighting", null},
+                {"Mienshao", "Fighting", null}, {"Druddigon", "Dragon", null}, {"Golett", "Ground", "Ghost"},
+                {"Golurk", "Ground", "Ghost"}, {"Pawniard", "Dark", "Steel"}, {"Bisharp", "Dark", "Steel"},
+                {"Bouffalant", "Normal", null}, {"Rufflet", "Normal", "Flying"}, {"Braviary", "Normal", "Flying"},
+                {"Vullaby", "Dark", "Flying"}, {"Mandibuzz", "Dark", "Flying"}, {"Heatmor", "Fire", null},
+                {"Durant", "Bug", "Steel"}, {"Deino", "Dark", "Dragon"}, {"Zweilous", "Dark", "Dragon"},
+                {"Hydreigon", "Dark", "Dragon"}, {"Larvesta", "Bug", "Fire"}, {"Volcarona", "Bug", "Fire"},
+                {"Cobalion", "Steel", "Fighting"}, {"Terrakion", "Rock", "Fighting"}, {"Virizion", "Grass", "Fighting"},
+                {"Tornadus", "Flying", null}, {"Thundurus", "Electric", "Flying"}, {"Reshiram", "Dragon", "Fire"},
+                {"Zekrom", "Dragon", "Electric"}, {"Landorus", "Ground", "Flying"}, {"Kyurem", "Dragon", "Ice"},
+                {"Keldeo", "Water", "Fighting"}, {"Meloetta", "Normal", "Psychic"}, {"Genesect", "Bug", "Steel"}
             };
 
-            for (Object[] item : dex) {
-                FULL_DEX.add(new ZorkdexEntry((int) item[0], (String) item[1], (String) item[2], (String) item[3]));
+            for (int i = 0; i < dex.length; i++) {
+                FULL_DEX.add(new ZorkdexEntry(i, dex[i][0], dex[i][1], dex[i][2]));
             }
         }
     }
