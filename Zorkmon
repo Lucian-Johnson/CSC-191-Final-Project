@@ -461,7 +461,7 @@ public class Zorkmon {
         System.out.println("Professor Juniper: \"Good luck, " + playerName + "! Go explore the Unova region!\"\n");
 
         String currentRoom = "Nuvema Town";
-        boolean itemFound = false, regigigasFound = false, lugiaFound = false, npcDefeated = false, bugTrainerDefeated = false;
+        boolean itemFound = false, regigigasFound = false, lugiaFound = false, yveltalFound = false, npcDefeated = false, bugTrainerDefeated = false;
         int activeIndex = 0;
 
         while (true) {
@@ -480,7 +480,7 @@ public class Zorkmon {
 
             switch (input) {
                 case "1", "look" -> {
-                    describeRoom(currentRoom, itemFound, npcDefeated, bugTrainerDefeated, lugiaFound, rivalName, bugTrainerName);
+                    describeRoom(currentRoom, itemFound, npcDefeated, bugTrainerDefeated, lugiaFound, yveltalFound, rivalName, bugTrainerName);
                     if (currentRoom.equals("Nuvema Town") && !lugiaFound) {
                         System.out.print("\nSpeak the name carried by the ocean chime > ");
                         if (scanner.nextLine().trim().equalsIgnoreCase("lugia")) {
@@ -499,6 +499,25 @@ public class Zorkmon {
                             addCaughtZorkmon(party, storageBox, lugia, scanner);
                         } else {
                             System.out.println("The chimes fade into the sea breeze...");
+                        }
+                    } else if (currentRoom.equals("Pinwheel Forest") && !yveltalFound) {
+                        System.out.print("\n> ");
+                        if (scanner.nextLine().trim().equalsIgnoreCase("yveltal")) {
+                            yveltalFound = true;
+                            ZorkmonPet yveltal = new ZorkmonPet("Yveltal", "Dark", "Flying", 99, 580, 295, 235, 306, 3, Move.get("Oblivion Wing"));
+                            yveltal.moves.clear();
+                            yveltal.moves.add(Move.get("Oblivion Wing"));
+                            yveltal.moves.add(Move.get("Dark Pulse"));
+                            yveltal.moves.add(Move.get("Fly"));
+                            yveltal.moves.add(Move.get("Mystical Fire"));
+
+                            System.out.println("\n✨ ======================================================= ✨");
+                            System.out.println("   Shadows swirl through the canopy! A Level 99 Yveltal    ");
+                            System.out.println("   spread its crimson wings and joined your journey!        ");
+                            System.out.println("✨ ======================================================= ✨\n");
+                            addCaughtZorkmon(party, storageBox, yveltal, scanner);
+                        } else {
+                            System.out.println("The red and black flower wilts silently into the forest floor...");
                         }
                     } else if (currentRoom.equals("Relic Castle")) {
                         System.out.print("\nWhat is the greatest promise? > ");
@@ -921,7 +940,7 @@ public class Zorkmon {
         }
     }
 
-    private static void describeRoom(String room, boolean itemFound, boolean npcDefeated, boolean bugTrainerDefeated, boolean lugiaFound, String rivalName, String bugTrainerName) {
+    private static void describeRoom(String room, boolean itemFound, boolean npcDefeated, boolean bugTrainerDefeated, boolean lugiaFound, boolean yveltalFound, String rivalName, String bugTrainerName) {
         switch (room) {
             case "Nuvema Town" -> {
                 System.out.println("A quiet rural town with a ZorkCenter. Route 1 lies to the NORTH.");
@@ -937,6 +956,9 @@ public class Zorkmon {
                 System.out.println("A dense forest full of wild Gen 5 Bug and Grass Zorkmon. Heading WEST leads back to Route 1.");
                 if (!bugTrainerDefeated) System.out.println(bugTrainerName + " is scanning the trees with a bug net! (try 'challenge')");
                 else System.out.println(bugTrainerName + " is busy tending to his Bug-type Zorkmon.");
+                if (!yveltalFound) {
+                    System.out.println("A flower of red and black calls out to you. Speak its name into existence.");
+                }
             }
             case "Accumula Town" -> System.out.println("A bustling hillside town featuring a ZorkCenter and ZorkMart! NORTH leads to Relic Castle.");
             case "Relic Castle" -> {
